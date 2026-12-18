@@ -1,0 +1,40 @@
+# Host build used by sim_mcu.py: runs tuya_lp on your PC against a fake MCU on a pty.
+#   esphome compile tools/sim-host.yaml
+#   python3 tools/sim_mcu.py tools/.esphome/build/tuya-lp-sim/.pioenvs/tuya-lp-sim/program
+esphome:
+  name: tuya-lp-sim
+
+host:
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [tuya_lp]
+
+logger:
+  level: VERBOSE
+
+uart:
+  port: /tmp/ttyMCU
+  baud_rate: 9600
+
+tuya_lp:
+  ack_delay: 250ms
+
+binary_sensor:
+  - platform: tuya_lp
+    name: Door
+    datapoint: 1
+    device_class: door
+    on_state:
+      - logger.log: {format: "DOOR -> %s", args: ['x ? "OPEN" : "CLOSED"'], level: INFO}
+
+sensor:
+  - platform: tuya_lp
+    name: Battery
+    datapoint: 3
+    filters:
+      - lambda: 'if (x == 0) return 10; if (x == 1) return 50; return 100;'
+    on_value:
+      - logger.log: {format: "BAT -> %.0f%%", args: [x], level: INFO}
